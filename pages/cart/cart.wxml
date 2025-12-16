@@ -1,0 +1,102 @@
+<!-- pages/cart/cart.wxml -->
+<view class="container">
+  <!-- 未登录状态 -->
+  <view wx:if="{{!isLoggedIn}}" class="not-logged-in">
+    <image class="empty-icon" src="/images/cart-empty.png" mode="aspectFit"></image>
+    <text class="empty-text">登录后可查看购物车</text>
+    <button class="login-btn" bindtap="goToLogin">去登录</button>
+  </view>
+
+  <!-- 已登录 -->
+  <block wx:else>
+    <!-- 加载中 -->
+    <view wx:if="{{loading}}" class="loading-wrap">
+      <text>加载中...</text>
+    </view>
+
+    <!-- 购物车为空 -->
+    <view wx:elif="{{cartItems.length === 0}}" class="empty-cart">
+      <image class="empty-icon" src="/images/cart-empty.png" mode="aspectFit"></image>
+      <text class="empty-text">购物车是空的</text>
+      <button class="go-shopping-btn" bindtap="goShopping">去逛逛</button>
+    </view>
+
+    <!-- 购物车列表 -->
+    <block wx:else>
+      <scroll-view class="cart-list" scroll-y>
+        <view 
+          class="cart-item" 
+          wx:for="{{cartItems}}" 
+          wx:key="id"
+        >
+          <!-- 选择框 -->
+          <view 
+            class="checkbox {{item.selected ? 'checked' : ''}}"
+            bindtap="toggleSelect"
+            data-id="{{item.id}}"
+          >
+            <icon wx:if="{{item.selected}}" type="success" size="20" color="#ff6b35"></icon>
+          </view>
+
+          <!-- 商品图片 -->
+          <image 
+            class="item-image" 
+            src="{{item.fullImageUrl}}" 
+            mode="aspectFill"
+            bindtap="goToDetail"
+            data-id="{{item.productId}}"
+          ></image>
+
+          <!-- 商品信息 -->
+          <view class="item-info">
+            <text class="item-name">{{item.productName}}</text>
+            <text class="item-price">￥{{item.unitPrice}}</text>
+            
+            <!-- 数量控制 -->
+            <view class="quantity-control">
+              <view 
+                class="qty-btn {{item.quantity <= 1 ? 'disabled' : ''}}" 
+                bindtap="decreaseQty"
+                data-item="{{item}}"
+              >-</view>
+              <text class="qty-num">{{item.quantity}}</text>
+              <view 
+                class="qty-btn" 
+                bindtap="increaseQty"
+                data-item="{{item}}"
+              >+</view>
+            </view>
+          </view>
+
+          <!-- 删除按钮 -->
+          <view class="delete-btn" bindtap="deleteItem" data-id="{{item.id}}">
+            <text>删除</text>
+          </view>
+        </view>
+      </scroll-view>
+
+      <!-- 底部结算栏 -->
+      <view class="bottom-bar">
+        <view class="select-all" bindtap="toggleSelectAll">
+          <view class="checkbox {{allSelected ? 'checked' : ''}}">
+            <icon wx:if="{{allSelected}}" type="success" size="20" color="#ff6b35"></icon>
+          </view>
+          <text>全选</text>
+        </view>
+        
+        <view class="total-info">
+          <text>合计: </text>
+          <text class="total-price">￥{{totalPrice}}</text>
+        </view>
+        
+        <button 
+          class="checkout-btn {{selectedCount === 0 ? 'disabled' : ''}}"
+          bindtap="checkout"
+          disabled="{{selectedCount === 0}}"
+        >
+          结算({{selectedCount}})
+        </button>
+      </view>
+    </block>
+  </block>
+</view>

@@ -1,0 +1,466 @@
+<!--
+  个人中心页面 - 完整版本
+  包含：审批状态、个人信息、地址管理、订单管理
+-->
+<view class="page">
+  
+  <!-- 已登录状态 -->
+  <view class="user-section" wx:if="{{isLoggedIn}}">
+    
+    <!-- 用户信息卡片 -->
+    <view class="user-card">
+      <view class="user-avatar">
+        <text class="avatar-icon">👤</text>
+      </view>
+      <view class="user-info">
+        <text class="user-name">{{userInfo.realName}}</text>
+        <text class="user-email">{{userInfo.username}}</text>
+      </view>
+    </view>
+
+    <!-- Tab导航 -->
+    <view class="tabs-nav">
+      <view 
+        wx:for="{{tabs}}" 
+        wx:key="key"
+        class="tab-item {{activeTab === item.key ? 'active' : ''}}"
+        data-key="{{item.key}}"
+        bindtap="switchTab"
+      >
+        <text>{{item.label}}</text>
+      </view>
+    </view>
+
+    <!-- Tab内容 -->
+    <view class="tab-content">
+      
+      <!-- 审批状态 -->
+      <view class="tab-panel" wx:if="{{activeTab === 'approval'}}">
+        <view class="panel-title">审批状态</view>
+        
+        <view wx:if="{{loading.approval}}" class="loading-box">
+          <text>加载中...</text>
+        </view>
+        
+        <view wx:else class="approval-content">
+          <view class="approval-card">
+            <view class="approval-header">
+              <view class="approval-left">
+                <text class="approval-title">账户审批状态</text>
+                <text class="approval-desc">您的账户当前审批状态</text>
+              </view>
+              <view class="approval-right">
+                <view class="status-badge status-{{userInfo.approvalStatus}}">
+                  {{userInfo.approvalStatus === 'PENDING' ? '待审批' : userInfo.approvalStatus === 'APPROVED' ? '已通过' : '已拒绝'}}
+                </view>
+                <text class="update-time">更新: {{formatDate(userInfo.updateTime)}}</text>
+              </view>
+            </view>
+          </view>
+
+          <!-- 审批提示信息 -->
+          <view wx:if="{{userInfo.approvalStatus === 'PENDING'}}" class="alert-box alert-warning">
+            <view class="alert-icon">⚠️</view>
+            <view class="alert-content">
+              <text class="alert-title">等待审批</text>
+              <text class="alert-text">您的账户正在等待管理员审批，请耐心等待。</text>
+            </view>
+          </view>
+
+          <view wx:elif="{{userInfo.approvalStatus === 'APPROVED'}}" class="alert-box alert-success">
+            <view class="alert-icon">✓</view>
+            <view class="alert-content">
+              <text class="alert-title">审批通过</text>
+              <text class="alert-text">恭喜！您的账户已通过审批，可以正常使用所有功能。</text>
+            </view>
+          </view>
+
+          <view wx:elif="{{userInfo.approvalStatus === 'REJECTED'}}" class="alert-box alert-error">
+            <view class="alert-icon">✕</view>
+            <view class="alert-content">
+              <text class="alert-title">审批被拒</text>
+              <text class="alert-text">很抱歉，您的账户审批未通过。如有疑问，请联系客服。</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 个人信息 -->
+      <view class="tab-panel" wx:if="{{activeTab === 'profile'}}">
+        <view class="panel-header">
+          <text class="panel-title">个人信息</text>
+          <button 
+            class="btn-edit {{editMode ? 'active' : ''}}" 
+            bindtap="toggleEditMode"
+          >
+            {{editMode ? '取消编辑' : '编辑信息'}}
+          </button>
+        </view>
+
+        <view wx:if="{{loading.profile}}" class="loading-box">
+          <text>加载中...</text>
+        </view>
+
+        <view wx:else class="form-container">
+          <view class="form-row">
+            <view class="form-item">
+              <text class="form-label">用户名</text>
+              <input class="form-input disabled" value="{{userInfo.username}}" disabled />
+            </view>
+          </view>
+
+          <view class="form-row">
+            <view class="form-item">
+              <text class="form-label">真实姓名</text>
+              <input class="form-input disabled" value="{{userInfo.realName}}" disabled />
+            </view>
+          </view>
+
+          <view class="form-row">
+            <view class="form-item">
+              <text class="form-label">手机号码</text>
+              <input 
+                class="form-input {{editMode ? '' : 'disabled'}}" 
+                value="{{profileForm.phone}}"
+                disabled="{{!editMode}}"
+                data-field="phone"
+                bindinput="onInputChange"
+                type="number"
+                maxlength="11"
+              />
+            </view>
+          </view>
+
+          <view wx:if="{{editMode}}" class="form-actions">
+            <button class="btn btn-default" bindtap="toggleEditMode">取消</button>
+            <button 
+              class="btn btn-primary {{updating ? 'disabled' : ''}}" 
+              bindtap="updateProfile"
+              disabled="{{updating}}"
+            >
+              {{updating ? '保存中...' : '保存更改'}}
+            </button>
+          </view>
+        </view>
+      </view>
+
+      <!-- 地址管理 -->
+      <view class="tab-panel" wx:if="{{activeTab === 'addresses'}}">
+        <view class="panel-title">地址管理</view>
+
+        <!-- 送货地址 -->
+        <view class="address-section">
+          <view class="panel-header">
+            <text class="section-title">送货地址</text>
+            <button 
+              class="btn-edit {{editShippingAddress ? 'active' : ''}}" 
+              bindtap="toggleShippingEdit"
+            >
+              {{editShippingAddress ? '取消编辑' : '编辑地址'}}
+            </button>
+          </view>
+
+          <view class="form-container">
+            <view class="form-row-3">
+              <view class="form-item">
+                <text class="form-label">国家</text>
+                <input 
+                  class="form-input {{editShippingAddress ? '' : 'disabled'}}"
+                  value="{{shippingAddressForm.country}}"
+                  disabled="{{!editShippingAddress}}"
+                  data-type="shipping"
+                  data-field="country"
+                  bindinput="onAddressChange"
+                  placeholder="请输入国家"
+                />
+              </view>
+              <view class="form-item">
+                <text class="form-label">省份</text>
+                <input 
+                  class="form-input {{editShippingAddress ? '' : 'disabled'}}"
+                  value="{{shippingAddressForm.state}}"
+                  disabled="{{!editShippingAddress}}"
+                  data-type="shipping"
+                  data-field="state"
+                  bindinput="onAddressChange"
+                  placeholder="请输入省份"
+                />
+              </view>
+              <view class="form-item">
+                <text class="form-label">城市</text>
+                <input 
+                  class="form-input {{editShippingAddress ? '' : 'disabled'}}"
+                  value="{{shippingAddressForm.city}}"
+                  disabled="{{!editShippingAddress}}"
+                  data-type="shipping"
+                  data-field="city"
+                  bindinput="onAddressChange"
+                  placeholder="请输入城市"
+                />
+              </view>
+            </view>
+
+            <view class="form-row">
+              <view class="form-item">
+                <text class="form-label">详细地址</text>
+                <input 
+                  class="form-input {{editShippingAddress ? '' : 'disabled'}}"
+                  value="{{shippingAddressForm.street}}"
+                  disabled="{{!editShippingAddress}}"
+                  data-type="shipping"
+                  data-field="street"
+                  bindinput="onAddressChange"
+                  placeholder="请输入街道地址"
+                />
+              </view>
+            </view>
+
+            <view class="form-row">
+              <view class="form-item">
+                <text class="form-label">邮政编码</text>
+                <input 
+                  class="form-input {{editShippingAddress ? '' : 'disabled'}}"
+                  value="{{shippingAddressForm.zipCode}}"
+                  disabled="{{!editShippingAddress}}"
+                  data-type="shipping"
+                  data-field="zipCode"
+                  bindinput="onAddressChange"
+                  type="number"
+                  placeholder="请输入邮编"
+                />
+              </view>
+            </view>
+
+            <view wx:if="{{editShippingAddress}}" class="form-actions">
+              <button class="btn btn-default" bindtap="toggleShippingEdit">取消</button>
+              <button 
+                class="btn btn-primary {{updatingShipping ? 'disabled' : ''}}"
+                bindtap="updateShippingAddress"
+                disabled="{{updatingShipping}}"
+              >
+                {{updatingShipping ? '保存中...' : '保存更改'}}
+              </button>
+            </view>
+          </view>
+        </view>
+
+        <!-- 账单地址 -->
+        <view class="address-section">
+          <view class="panel-header">
+            <text class="section-title">账单地址</text>
+            <button 
+              class="btn-edit {{editBillingAddress ? 'active' : ''}}" 
+              bindtap="toggleBillingEdit"
+            >
+              {{editBillingAddress ? '取消编辑' : '编辑地址'}}
+            </button>
+          </view>
+
+          <view class="form-container">
+            <view class="form-row-3">
+              <view class="form-item">
+                <text class="form-label">国家</text>
+                <input 
+                  class="form-input {{editBillingAddress ? '' : 'disabled'}}"
+                  value="{{billingAddressForm.country}}"
+                  disabled="{{!editBillingAddress}}"
+                  data-type="billing"
+                  data-field="country"
+                  bindinput="onAddressChange"
+                  placeholder="请输入国家"
+                />
+              </view>
+              <view class="form-item">
+                <text class="form-label">省份</text>
+                <input 
+                  class="form-input {{editBillingAddress ? '' : 'disabled'}}"
+                  value="{{billingAddressForm.state}}"
+                  disabled="{{!editBillingAddress}}"
+                  data-type="billing"
+                  data-field="state"
+                  bindinput="onAddressChange"
+                  placeholder="请输入省份"
+                />
+              </view>
+              <view class="form-item">
+                <text class="form-label">城市</text>
+                <input 
+                  class="form-input {{editBillingAddress ? '' : 'disabled'}}"
+                  value="{{billingAddressForm.city}}"
+                  disabled="{{!editBillingAddress}}"
+                  data-type="billing"
+                  data-field="city"
+                  bindinput="onAddressChange"
+                  placeholder="请输入城市"
+                />
+              </view>
+            </view>
+
+            <view class="form-row">
+              <view class="form-item">
+                <text class="form-label">详细地址</text>
+                <input 
+                  class="form-input {{editBillingAddress ? '' : 'disabled'}}"
+                  value="{{billingAddressForm.street}}"
+                  disabled="{{!editBillingAddress}}"
+                  data-type="billing"
+                  data-field="street"
+                  bindinput="onAddressChange"
+                  placeholder="请输入街道地址"
+                />
+              </view>
+            </view>
+
+            <view class="form-row">
+              <view class="form-item">
+                <text class="form-label">邮政编码</text>
+                <input 
+                  class="form-input {{editBillingAddress ? '' : 'disabled'}}"
+                  value="{{billingAddressForm.zipCode}}"
+                  disabled="{{!editBillingAddress}}"
+                  data-type="billing"
+                  data-field="zipCode"
+                  bindinput="onAddressChange"
+                  type="number"
+                  placeholder="请输入邮编"
+                />
+              </view>
+            </view>
+
+            <view wx:if="{{editBillingAddress}}" class="form-actions">
+              <button class="btn btn-default" bindtap="toggleBillingEdit">取消</button>
+              <button 
+                class="btn btn-primary {{updatingBilling ? 'disabled' : ''}}"
+                bindtap="updateBillingAddress"
+                disabled="{{updatingBilling}}"
+              >
+                {{updatingBilling ? '保存中...' : '保存更改'}}
+              </button>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 订单管理 -->
+      <view class="tab-panel" wx:if="{{activeTab === 'orders'}}">
+        <view class="panel-title">订单管理</view>
+
+        <view wx:if="{{loading.orders}}" class="loading-box">
+          <text>加载中...</text>
+        </view>
+
+        <view wx:elif="{{orders.length === 0}}" class="empty-box">
+          <text class="empty-icon">📦</text>
+          <text class="empty-text">暂无订单</text>
+        </view>
+
+        <view wx:else class="orders-list">
+          <view 
+            class="order-card" 
+            wx:for="{{orders}}" 
+            wx:key="id"
+            data-id="{{item.id}}"
+            bindtap="viewOrderDetail"
+          >
+            <view class="order-header">
+              <text class="order-number">订单号: {{item.orderNumber}}</text>
+              <view class="order-status status-{{item.orderStatus}}">
+                {{getOrderStatusText(item.orderStatus)}}
+              </view>
+            </view>
+            <view class="order-info">
+              <text class="order-date">下单时间: {{formatDate(item.orderTime)}}</text>
+              <text class="order-amount">金额: ¥{{item.totalAmount}}</text>
+            </view>
+          </view>
+
+          <!-- 分页 -->
+          <view class="pagination" wx:if="{{orderPagination.totalPages > 1}}">
+            <button 
+              class="page-btn" 
+              bindtap="prevPage"
+              disabled="{{orderPagination.currentPage === 0}}"
+            >
+              上一页
+            </button>
+            <text class="page-info">
+              {{orderPagination.currentPage + 1}} / {{orderPagination.totalPages}}
+            </text>
+            <button 
+              class="page-btn"
+              bindtap="nextPage"
+              disabled="{{orderPagination.currentPage >= orderPagination.totalPages - 1}}"
+            >
+              下一页
+            </button>
+          </view>
+        </view>
+      </view>
+
+    </view>
+
+    <!-- 退出登录按钮 -->
+    <view class="logout-section">
+      <button class="btn-logout" bindtap="handleLogout">退出登录</button>
+    </view>
+  </view>
+
+  <!-- 未登录状态 -->
+  <view class="not-login" wx:if="{{!isLoggedIn}}">
+    <text class="icon">👤</text>
+    <text class="title">您还未登录</text>
+    <text class="description">登录后可以查看个人信息和订单</text>
+    <button class="btn btn-primary" bindtap="goToLogin">立即登录</button>
+  </view>
+
+</view>
+
+<!-- 订单详情模态框 -->
+<view class="modal" wx:if="{{showOrderDetail}}" catchtap="closeOrderDetail">
+  <view class="modal-content" catchtap="">
+    <view class="modal-header">
+      <text class="modal-title">订单详情</text>
+      <text class="modal-close" catchtap="closeOrderDetail">✕</text>
+    </view>
+
+    <view wx:if="{{loadingOrderDetail}}" class="modal-body">
+      <view class="loading-box">
+        <text>加载中...</text>
+      </view>
+    </view>
+
+    <view wx:elif="{{selectedOrder}}" class="modal-body">
+      <view class="detail-row">
+        <text class="detail-label">订单号:</text>
+        <text class="detail-value">{{selectedOrder.orderNumber}}</text>
+      </view>
+      <view class="detail-row">
+        <text class="detail-label">状态:</text>
+        <view class="order-status status-{{selectedOrder.orderStatus}}">
+          {{getOrderStatusText(selectedOrder.orderStatus)}}
+        </view>
+      </view>
+      <view class="detail-row">
+        <text class="detail-label">下单时间:</text>
+        <text class="detail-value">{{formatDate(selectedOrder.orderTime)}}</text>
+      </view>
+      <view class="detail-row">
+        <text class="detail-label">总金额:</text>
+        <text class="detail-value amount">¥{{selectedOrder.totalAmount}}</text>
+      </view>
+
+      <!-- 订单商品列表 -->
+      <view class="order-items" wx:if="{{selectedOrder.orderItems}}">
+        <text class="items-title">订单商品</text>
+        <view class="item-card" wx:for="{{selectedOrder.orderItems}}" wx:key="id">
+          <text class="item-name">{{item.productName}}</text>
+          <text class="item-info">数量: {{item.quantity}} × ¥{{item.price}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="modal-footer">
+      <button class="btn btn-default" catchtap="closeOrderDetail">关闭</button>
+    </view>
+  </view>
+</view>

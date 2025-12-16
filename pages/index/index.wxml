@@ -1,0 +1,104 @@
+<!-- pages/index/index.wxml -->
+<view class="container">
+  <!-- 搜索栏 -->
+  <view class="search-bar">
+    <view class="search-input-wrap">
+      <icon type="search" size="14" color="#999"></icon>
+      <input 
+        class="search-input" 
+        placeholder="搜索商品" 
+        value="{{searchKeyword}}"
+        bindinput="onSearchInput"
+        bindconfirm="onSearch"
+        confirm-type="search"
+      />
+      <icon 
+        wx:if="{{searchKeyword}}" 
+        type="clear" 
+        size="14" 
+        bindtap="clearSearch"
+      ></icon>
+    </view>
+  </view>
+
+  <!-- 分类栏 -->
+  <scroll-view class="category-scroll" scroll-x enable-flex>
+    <view 
+      class="category-item {{selectedCategoryId === null ? 'active' : ''}}"
+      bindtap="selectCategory"
+      data-id="{{null}}"
+    >
+      全部
+    </view>
+    <view 
+      wx:for="{{categories}}" 
+      wx:key="id"
+      class="category-item {{selectedCategoryId === item.id ? 'active' : ''}}"
+      bindtap="selectCategory"
+      data-id="{{item.id}}"
+    >
+      {{item.categoryName}}
+    </view>
+  </scroll-view>
+
+  <!-- 商品列表 -->
+  <scroll-view 
+    class="product-list"
+    scroll-y
+    refresher-enabled
+    bindrefresherrefresh="onRefresh"
+    refresher-triggered="{{isRefreshing}}"
+    bindscrolltolower="onLoadMore"
+    lower-threshold="100"
+  >
+    <!-- 加载中 -->
+    <view wx:if="{{loading && products.length === 0}}" class="loading-wrap">
+      <view class="loading-text">加载中...</view>
+    </view>
+
+    <!-- 商品网格 -->
+    <view wx:else class="product-grid">
+      <view 
+        wx:for="{{products}}" 
+        wx:key="id" 
+        class="product-card"
+        bindtap="goToDetail"
+        data-id="{{item.id}}"
+      >
+        <view class="product-image-wrap">
+          <image 
+            wx:if="{{item.imageUrl}}"
+            class="product-image" 
+            src="{{item.fullImageUrl}}" 
+            mode="aspectFill"
+            lazy-load
+          ></image>
+          <view wx:else class="product-image-placeholder">
+            <text class="placeholder-text">暂无图片</text>
+          </view>
+        </view>
+        <view class="product-info">
+          <text class="product-name">{{item.name}}</text>
+          <text class="product-desc">{{item.description}}</text>
+          <view class="product-bottom">
+            <text class="product-price">￥{{item.unitPrice}}</text>
+            <view class="cart-btn" catchtap="addToCart" data-product="{{item}}">
+              <text class="cart-btn-text">+</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 空状态 -->
+    <view wx:if="{{!loading && products.length === 0}}" class="empty-wrap">
+      <text class="empty-text">暂无商品</text>
+    </view>
+
+    <!-- 底部加载状态 -->
+    <view class="load-more-wrap">
+      <text wx:if="{{loadingMore}}" class="load-more-text">加载中...</text>
+      <text wx:elif="{{noMore && products.length > 0}}" class="load-more-text">没有更多了</text>
+    </view>
+  </scroll-view>
+</view>

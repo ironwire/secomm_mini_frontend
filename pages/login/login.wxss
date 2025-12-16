@@ -1,0 +1,121 @@
+/**
+ * 登录页面样式
+ */
+
+/* 页面容器 */
+.page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 80rpx 0;
+}
+
+/* 头部 */
+.header {
+  text-align: center;
+  margin-bottom: 60rpx;
+  padding: 40rpx 0;
+}
+
+.title {
+  display: block;
+  font-size: 52rpx;
+  font-weight: bold;
+  color: #fff;
+  margin-bottom: 10rpx;
+}
+
+.subtitle {
+  display: block;
+  font-size: 28rpx;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* 表单卡片 */
+.form-card {
+  margin: 0 30rpx;
+  padding: 50rpx 30rpx;
+}
+
+/* 表单项 */
+.form-item {
+  margin-bottom: 30rpx;
+}
+
+/* 忘记密码 */
+.forgot-password {
+  text-align: right;
+  margin-bottom: 30rpx;
+}
+
+.forgot-password .link {
+  font-size: 26rpx;
+}
+
+/* 底部链接 */
+.footer-link {
+  margin-top: 40rpx;
+  text-align: center;
+  font-size: 28rpx;
+}
+
+.footer-link .link {
+  margin-left: 10rpx;
+}
+
+/* 其他登录方式（预留） */
+.other-login {
+  margin: 60rpx 30rpx 0;
+}
+
+.other-login .divider {
+  text-align: center;
+  position: relative;
+  margin-bottom: 40rpx;
+}
+
+.other-login .divider::before,
+.other-login .divider::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 30%;
+  height: 1rpx;
+  background-color: rgba(255, 255, 255, 0.3);
+}
+
+.other-login .divider::before {
+  left: 0;
+}
+
+.other-login .divider::after {
+  right: 0;
+}
+
+.other-login .divider text {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 26rpx;
+}
+
+.login-methods {
+  display: flex;
+  justify-content: center;
+  gap: 40rpx;
+}
+
+.method-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20rpx;
+}
+
+.method-item image {
+  width: 80rpx;
+  height: 80rpx;
+  margin-bottom: 10rpx;
+}
+
+.method-item text {
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.8);
+}

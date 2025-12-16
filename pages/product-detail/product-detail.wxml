@@ -1,0 +1,104 @@
+<!-- pages/product-detail/product-detail.wxml -->
+<view class="container">
+  <!-- 加载中 -->
+  <view wx:if="{{loading}}" class="loading-wrap">
+    <text>加载中...</text>
+  </view>
+
+  <block wx:else>
+    <!-- 商品图片 -->
+    <view class="product-image-section">
+      <image 
+        wx:if="{{product.imageUrl}}"
+        class="product-image" 
+        src="{{product.fullImageUrl}}" 
+        mode="aspectFit"
+      ></image>
+      <view wx:else class="product-image-placeholder">
+        <text>暂无图片</text>
+      </view>
+    </view>
+
+    <!-- 商品信息 -->
+    <view class="product-info-section">
+      <view class="price-row">
+        <text class="price">￥{{product.unitPrice}}</text>
+        <text class="stock">库存: {{product.unitsInStock}}</text>
+      </view>
+      <text class="product-name">{{product.name}}</text>
+      <text class="product-desc">{{product.description}}</text>
+    </view>
+
+    <!-- 商品详情 -->
+    <view class="detail-section">
+      <view class="section-title">商品详情</view>
+      <view class="detail-item">
+        <text class="label">商品编号</text>
+        <text class="value">{{product.id}}</text>
+      </view>
+      <view class="detail-item">
+        <text class="label">所属分类</text>
+        <text class="value">{{product.categoryName || '未分类'}}</text>
+      </view>
+      <view class="detail-item" wx:if="{{product.createdAt}}">
+        <text class="label">上架时间</text>
+        <text class="value">{{product.createdAt}}</text>
+      </view>
+    </view>
+
+    <!-- 数量选择弹窗 -->
+    <view class="quantity-modal" wx:if="{{showQuantityModal}}">
+      <view class="modal-mask" bindtap="hideQuantityModal"></view>
+      <view class="modal-content">
+        <view class="modal-header">
+          <image 
+            class="modal-image" 
+            src="{{product.fullImageUrl}}" 
+            mode="aspectFill"
+          ></image>
+          <view class="modal-info">
+            <text class="modal-price">￥{{product.unitPrice}}</text>
+            <text class="modal-stock">库存: {{product.unitsInStock}}</text>
+          </view>
+          <view class="modal-close" bindtap="hideQuantityModal">×</view>
+        </view>
+        <view class="modal-body">
+          <text class="quantity-label">购买数量</text>
+          <view class="quantity-selector">
+            <view class="qty-btn" bindtap="decreaseQuantity">-</view>
+            <input 
+              class="qty-input" 
+              type="number" 
+              value="{{quantity}}"
+              bindinput="onQuantityInput"
+            />
+            <view class="qty-btn" bindtap="increaseQuantity">+</view>
+          </view>
+        </view>
+        <view class="modal-footer">
+          <button class="confirm-btn" bindtap="confirmAddToCart">确定</button>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- 底部操作栏 -->
+  <view class="bottom-bar">
+    <view class="bar-left">
+      <view class="bar-item" bindtap="goToHome">
+        <image class="bar-icon" src="/images/home.png" mode="aspectFit"></image>
+        <text>首页</text>
+      </view>
+      <view class="bar-item" bindtap="goToCart">
+        <image class="bar-icon" src="/images/cart.png" mode="aspectFit"></image>
+        <text>购物车</text>
+        <view class="cart-badge" wx:if="{{cartCount > 0}}">{{cartCount}}</view>
+      </view>
+    </view>
+    <view class="bar-right">
+      <button class="add-cart-btn" bindtap="showQuantityModal">加入购物车</button>
+      <!--
+      <button class="buy-now-btn" bindtap="buyNow">立即购买</button> -->
+    </view>
+  </view>
+</view>
